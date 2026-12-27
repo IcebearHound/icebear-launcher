@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "games": {
+    "ferry": {
+      "version": "7.1",
+      "url": ""
+    },
+    "floor": {
+      "version": "2026.12.27.14",
+      "url": ""
+    }
+  }
+}
