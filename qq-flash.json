@@ -2,8 +2,13 @@
   "schema": 1,
   "games": {
     "ferry": {
-      "version": "7.1",
-      "url": ""
+      "version": "7.7.1",
+      "url": "https://qfile.qq.com/q/j8fWnddEaI",
+      "direct": {
+        "url": "https://multimedia.qfile.qq.com/download?appid=14901&client_type=web&client_ver=8.9.25&fileid=EhT-3sXx6jEFAUTruUTHipGdPKprYBjg0byDASC1dCiwjuz1j_aYAzIEcHJvZFD_6UlaELf6C8dw3vYR1xCCi5nzuZF6A5Ns_4IBAm5q&fldc=RCZQ5N1CGjKm-EPgR88aDdV0dWSJPOAwFmFyx75wYIOhTmjsKZr2W4fANfrY1l91mHNtcze2ItL-oJVHDwHmV8xjn0wIXvA2C9mqENCOcXLJGGlsnlwH2y9gff3EABbaTQmfqeEebjdMg2J2r7-bkPui5Id7ntqZJOEaFaJHE694_oJeghH3EtAyUx0&rkey=CAQSqAGZmA0fLi93qF41HvAR96wM67QbKqi7t9WAMz4uxiCpHpTgmkbQmO1Ydl14j1ksUNOJEvIunsV8a8vSs3SPqK1hc647LnidNrgZ6TNfP4DbfAfqi7G1S3W8RNtOnVboaG51ZSpvSxpkpESd07m93wi1kdYjrKFnnX84URx1gEfIFxRijcol0q6W-oop6C_FpvdZGyY13LzAo3ifRKf2lY-QPTyfxtUJ19k&filename=NewYearFailed-7.7.1-Windows.zip",
+        "bytes": 275720416,
+        "sha256": "e734f84c09dc6acdfb87e17c261b720401db83e9d7144b6c96f1a1d44002d118"
+      }
     },
     "floor": {
       "version": "2026.12.28.17",
