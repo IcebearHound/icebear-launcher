@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "channels": {
+    "launcher": {
+      "share": "https://icloud.sdu.edu.cn/link/AA6F3E4C6614EF4C87A4ACEC84C7422B38",
+      "folder": true
+    },
+    "floor": {
+      "share": "https://icloud.sdu.edu.cn/link/AAEC72F13E95DD473FAA4A2F3BC3AE74B0",
+      "folder": true
+    },
+    "ferry": {
+      "share": "https://icloud.sdu.edu.cn/link/AA8AC5C113557F4F2EB77F0B47E4EE86F1",
+      "folder": true
+    }
+  }
+}
