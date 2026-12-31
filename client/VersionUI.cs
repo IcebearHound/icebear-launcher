@@ -1,11 +1,59 @@
 using System;
 using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Automation;
 
 namespace Ice;
 
 public partial class Shell
 {
-    private string sourceStatus = "本地游戏库";
+    private SourceLight sdu = new(), github = new();
+    private Action paintSources;
+
+    private void WatchSources(VersionSources sources)
+    {
+        sdu = sources.Sdu;
+        github = sources.GitHub;
+        void Redraw() => Dispatcher.BeginInvoke(new Action(() => paintSources?.Invoke()));
+        sdu.Changed += Redraw;
+        github.Changed += Redraw;
+    }
+
+    private void SourceLights(Canvas parent)
+    {
+        Action Lamp(string name, double top, SourceLight light)
+        {
+            var row = Row(parent, 20, top, 24);
+            row.Background = Brushes.Transparent;
+            var dot = Along(row, new Border { Width = 7, Height = 7, CornerRadius = new CornerRadius(4) });
+            var label = RunText(row, name, 9, 12, "#D0DCE8");
+            label.Width = 65;
+            var status = RunText(row, "", 0, 12, "#A1B4C8");
+            return () =>
+            {
+                var (state, details) = light.Read();
+                var (text, color) = state switch
+                {
+                    SourceLight.State.Checking => ("检查中", "#87C8FF"),
+                    SourceLight.State.Ready => ("已连接", "#66F3D5"),
+                    SourceLight.State.Partial => ("部分可用", "#FFCE80"),
+                    SourceLight.State.Failed => ("不可用", "#FF9788"),
+                    _ => ("待命", "#9CAEBF")
+                };
+                dot.Background = status.Foreground = B(color);
+                dot.Effect = null;
+                if (state == SourceLight.State.Ready) Shadow(dot, color, 8, 0.65);
+                status.Text = text;
+                var hint = name + " · " + text + "\n" + details;
+                row.ToolTip = hint;
+                AutomationProperties.SetName(row, hint);
+            };
+        }
+        paintSources = Lamp("山大云盘", 660, sdu) + Lamp("GitHub", 684, github);
+        paintSources();
+    }
 
     private async Task CheckGame(Game game, VersionSources sources)
     {

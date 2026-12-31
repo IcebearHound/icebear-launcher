@@ -33,7 +33,10 @@ internal static class InfoChecks
         var b = Task.Run(() => primary.Game("ferry", Catalog.Regular("ferry")));
         var c = Task.Run(() => primary.Launcher("1.3.1"));
         Task.WaitAll(a, b, c);
-        Require(cloud == 1 && requests == 0 && primary.Status == "已连接山大云盘", "primary network order");
+        Require(cloud == 1 && requests == 0 && primary.Sdu.Read().state == SourceLight.State.Ready
+                && primary.GitHub.Read().state == SourceLight.State.Idle, "primary network order");
+        Require(primary.Sdu.Read().text.Contains("启动器  v" + launcher)
+                && primary.Sdu.Read().text.Contains("跨年失败  v" + ferry.version), "missing source details");
         Require(Catalog.SameManifest(a.Result, floor) && Catalog.SameManifest(b.Result, ferry)
                 && Catalog.Number(c.Result) == launcher, "wrong primary channel");
         Require(Catalog.SameManifest(Catalog.Regular("ferry"), ferry), "not persisted");
@@ -45,6 +48,8 @@ internal static class InfoChecks
         backup.Game("floor", floor);
         Require(Catalog.Number(backup.Launcher("1.3.1")) == launcher && requests == 2,
                 "tamper or repository fallback");
+        Require(backup.Sdu.Read().state == SourceLight.State.Failed &&
+                backup.GitHub.Read().state == SourceLight.State.Ready, "failed SDU status");
         var offline = new VersionSources(() => throw new IOException("missing"), _ => throw new IOException("403"),
             id => id == "floor" ? floorIndex : ferryIndex, () => doc.launcher);
         Require(Catalog.Number(offline.Launcher(launcher)) == launcher, "launcher static fallback");
@@ -59,6 +64,8 @@ internal static class InfoChecks
         catch (IOException) { }
         Require(Catalog.SameManifest(mixed.Game("floor", floor), floor) && requests == 3,
                 "bad channel affected other channels");
+        Require(mixed.Sdu.Read().state == SourceLight.State.Partial &&
+                mixed.GitHub.Read().state == SourceLight.State.Failed, "partial fallback status");
         Require(Catalog.SameManifest(Catalog.Regular("ferry"), ferry), "cache mutated on failure");
         Console.WriteLine("Signature rejection, GitHub fallback, channel isolation and rollback checks passed.");
     }

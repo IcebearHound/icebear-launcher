@@ -2,6 +2,8 @@
 
 [下载已发布版本](https://github.com/IcebearHound/icebear-launcher/releases/latest) · [发行记录](https://github.com/IcebearHound/icebear-launcher/releases)
 
+1.3.3 起，游戏库左下角分别显示**山大云盘**和 **GitHub** 的版本核对状态。悬停查看启动器和两款游戏各自的核对结果。云盘可用时，GitHub 显示「待命」，无需额外联网。「部分可用」表示只有部分版本通过核对，安装包的下载状态请看下载管理。
+
 ## 更新山大云盘：只覆盖一个信息文件
 
 适用于接入单文件索引的客户端。1.3.2 及更早版本仍需通过 GitHub 查版本。
@@ -49,3 +51,5 @@ $csc = './tools-local/roslyn-4.12.0/csc.exe'
 ./tests/Check-Info.ps1 -Csc $csc -Mode cloud      # 上传后从父分享读回，核对签名、内容和版本
 ./tests/Check-Info.ps1 -Csc $csc -Mode package    # 解析同版《跨年失败》ZIP 下载地址
 ```
+
+正式发布客户端时，先用 `./tools/Build-Client.ps1` 生成同一候选的 EXE 和旧版启动器需要的 `icebear-update.json`。运行 `./tests/Check-Candidate.ps1 -Previous '上版官方安装包路径'`，在隔离目录中核对旧版接收、替换和回滚，查看 `out/preview-*.png` 中的安装页、游戏库及两盏指示灯。公开前用本地签名预览模拟候选版本，不上传预览文件。另做独立启动检查。发布页保留 EXE 和旧版更新清单；公开后按上方步骤重新生成云盘信息。

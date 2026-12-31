@@ -1,9 +1,36 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Net;
-using System.Threading;
 
 namespace Ice;
+
+internal sealed class SourceLight
+{
+    internal enum State { Idle, Checking, Ready, Partial, Failed }
+    private readonly Dictionary<string, string> results = new();
+    internal event Action Changed;
+
+    internal void Set(string channel, string value)
+    {
+        lock (results) results[channel] = value;
+        Changed?.Invoke();
+    }
+
+    internal (State state, string text) Read()
+    {
+        lock (results)
+        {
+            if (results.Count == 0) return (State.Idle, "本轮尚未使用");
+            int failures = results.Values.Count(v => v == "");
+            var state = results.ContainsValue(null) ? State.Checking :
+                failures == 0 ? State.Ready : failures == results.Count ? State.Failed : State.Partial;
+            return (state, string.Join("\n", results.OrderBy(p => p.Key).Select(p =>
+                p.Key + "  " + (p.Value == null ? "核对中" : p.Value == "" ? "未能核对" : "v" + p.Value))));
+        }
+    }
+}
 
 // One refresh owns one signed document and, only if needed, one GitHub query per repository.
 internal sealed class VersionSources
@@ -12,7 +39,7 @@ internal sealed class VersionSources
     private readonly Lazy<Catalog.Release[]> shared, floor;
     private readonly Func<string, Catalog.Release> index;
     private readonly Func<Catalog.Release> setup;
-    private int usedCloud, usedGithub;
+    internal readonly SourceLight Sdu = new(), GitHub = new();
 
     internal VersionSources() : this(SduLink.ReadUpdate, Catalog.List, Catalog.StaticGame, Catalog.LauncherManifest) { }
 
@@ -26,23 +53,24 @@ internal sealed class VersionSources
         this.setup = setup;
     }
 
-    internal string Status => usedCloud != 0 ? (usedGithub != 0 ? "云盘 + GitHub" : "已连接山大云盘") :
-                              usedGithub != 0 ? "已连接 GitHub" : "本地游戏库";
-
     private static void Close(Exception e)
     {
         if (e is WebException web) web.Response?.Dispose();
     }
 
-    private T PreferCloud<T>(Func<UpdateInfo, T> primary, Func<T> github, Func<T> alternate)
+    private T PreferCloud<T>(string channel, Func<T, string> version, Func<UpdateInfo, T> primary,
+                             Func<T> github, Func<T> alternate)
     {
+        Sdu.Set(channel, null);
         try
         {
             T value = primary(cloud.Value);
-            Interlocked.Exchange(ref usedCloud, 1);
+            Sdu.Set(channel, version(value));
             return value;
         }
         catch (Exception e) { Close(e); }
+        Sdu.Set(channel, "");
+        GitHub.Set(channel, null);
         T result;
         try { result = github(); }
         catch (Exception e)
@@ -52,10 +80,11 @@ internal sealed class VersionSources
             catch (Exception last)
             {
                 Close(last);
+                GitHub.Set(channel, "");
                 throw new IOException("云盘与 GitHub 均未能核对版本", last);
             }
         }
-        Interlocked.Exchange(ref usedGithub, 1);
+        GitHub.Set(channel, version(result));
         return result;
     }
 
@@ -68,7 +97,7 @@ internal sealed class VersionSources
                 throw new InvalidDataException("启动器版本信息过旧。");
             return r;
         }
-        return PreferCloud(info => Check(info.launcher),
+        return PreferCloud<Catalog.Release>("启动器", Catalog.Number, info => Check(info.launcher),
             () => Check(Catalog.Latest(shared.Value, "launcher")), () => Check(setup()));
     }
 
@@ -109,7 +138,7 @@ internal sealed class VersionSources
             return Catalog.Online(release, id, regular);
         }
 
-        return PreferCloud(FromCloud,
+        return PreferCloud<Manifest>(id == "floor" ? "本层须知" : "跨年失败", m => m.version, FromCloud,
             () => FromGitHub(Catalog.Latest((id == "floor" ? floor : shared).Value, id)),
             () => FromGitHub(index(id)));
     }
