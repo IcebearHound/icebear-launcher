@@ -1,0 +1,8 @@
+/local/
+/out/
+/GamePublish.txt
+/tools-local/
+__pycache__/
+*.pfx
+*.p12
+*.key
