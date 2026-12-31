@@ -12,15 +12,47 @@ namespace Ice;
 public partial class Shell
 {
     // Web games are links, not installable channels. Never pass these IDs to Library.Get or Catalog.
-    private static readonly (string art, string title, string subtitle, string intro, string url)[] WebGames =
+    private static readonly (string art, string title, string english, string[] tags, string intro, string url)[] WebGames =
     {
-        ("restaurant", "灯火小馆", "RestaurantSim  ·  模拟经营", "点亮雨巷的门灯，接下第一份鸡饭订单。",
+        ("restaurant", "灯火小馆", "RestaurantSim", new[] { "模拟经营", "烹饪" }, "点亮雨巷的门灯，接下第一份鸡饭订单。",
          "https://icebearhound.github.io/RestaurantSim/"),
-        ("card-cet6", "六级词牌", "CardCET-6  ·  词义分类", "把近义词放在同一张皇冠牌下，长按查词。",
+        ("card-cet6", "六级词牌", "CardCET-6", new[] { "词义分类", "卡牌接龙" }, "把近义词放在同一张皇冠牌下，长按查词。",
          "https://icebearhound.github.io/CardCET-6/"),
-        ("fog", "雾线之上", "Above the Fog  ·  平台跳跃", "从雾港起跳，收集星芒，登上云端信号塔。",
+        ("fog", "雾线之上", "Above the Fog", new[] { "平台跳跃", "云海攀塔" }, "从雾港起跳，收集星芒，登上云端信号塔。",
          "https://icebearhound.github.io/above-the-fog/")
     };
+
+    private static readonly Dictionary<string, string[]> PcTags = new()
+    {
+        ["ferry"] = new[] { "多人", "单人", "剧情探索", "心理惊悚" },
+        ["floor"] = new[] { "多人", "单人", "生存探索", "团队协作" }
+    };
+
+    private static StackPanel GameTags(Canvas host, double x, double y, string[] tags, string accent)
+    {
+        var row = Row(host, x, y, 28);
+        row.IsHitTestVisible = false;
+        AutomationProperties.SetAutomationId(row, "GameTags");
+        foreach (string label in tags)
+        {
+            string icon = label switch { "多人" => "people", "单人" => "person", _ => null };
+            bool mode = icon != null;
+            var content = new StackPanel { Orientation = Orientation.Horizontal };
+            if (mode) Along(content, Glyph(icon, accent, 16));
+            RunText(content, label, mode ? 5 : 0, 13, mode ? accent : "#E5EEF6", bold: mode);
+            Along(row, new Border
+            {
+                Child = content,
+                Background = B(mode ? (accent == Gold ? "#EA322414" : "#EB0C2B2E") : "#CE152331"),
+                BorderBrush = B(mode ? Alpha(accent, "85") : "#4BA8C2D6"),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(6),
+                Padding = new Thickness(9, 0, 9, 0),
+                Height = 27
+            }, row.Children.Count == 0 ? 0 : 7);
+        }
+        return row;
+    }
 
     private enum Filter { All, PC, Web }
     private Filter filter;
@@ -120,14 +152,10 @@ public partial class Shell
             {
                 var game = Games[id];
                 var card = PosterCard(pc, id, id + "-card", true, game.Short + " · 查看详情",
-                                      GameInk(id), () => ShowGame(id));
-                var title = TitleArt(card, id, 22, large ? 298 : 80, large ? .83 : .57);
+                                      PcTags[id], GameInk(id), () => ShowGame(id));
+                var title = TitleArt(card, id, 22, large ? 308 : 70, large ? .83 : .57);
                 Shadow(title, "#02070B", 11, .72, 2);
-                double y = card.Height - 87;
-                var type = Row(card, 25, y, 24);
-                Along(type, Glyph("monitor", GameInk(id), 17));
-                RunText(type, id == "ferry" ? "剧情探索  ·  心理惊悚" : "生存探索  ·  多人合作", 8, 14, Paper, true);
-                var status = Row(card, 26, y + 32, 24);
+                var status = Row(card, 26, card.Height - 52, 24);
                 Along(status, new Border { Width = 6, Height = 6, CornerRadius = new CornerRadius(3),
                     Background = B(game.Local == null ? "#BDC9D7" : GameInk(id)) });
                 var label = RunText(status, "", 8, 13, "#D0DDE7");
@@ -150,11 +178,13 @@ public partial class Shell
         foreach (var game in WebGames)
         {
             var card = PosterCard(web, game.art, game.art + ".jpg", false, game.title + " · 在浏览器中试玩",
-                                  Mint, () => OpenWebGame(game.url));
-            double top = card.Height - (webOnly ? 125 : 81);
-            CenterText(card, game.title, 21, top, 202, 34, 23, Paper, true);
-            CenterText(card, game.subtitle, 22, top + 36, 208, 24, 13, "#DAE4EF");
-            if (webOnly) CenterText(card, game.intro, 22, top + 72, 302, 30, 14, "#E0EBF4");
+                                  game.tags, Mint, () => OpenWebGame(game.url));
+            double top = card.Height - (webOnly ? 128 : 88);
+            var title = Row(card, 21, top, 34);
+            RunText(title, game.title, 0, 23, Paper, true);
+            RunText(title, game.english, 11, 14, "#DAE4EF", face: Latin);
+            Shadow(title, "#02070B", 6, .85, 1);
+            if (webOnly) CenterText(card, game.intro, 22, top + 74, 302, 30, 14, "#E0EBF4");
             ActionLabel(card, "试玩", "external", Mint, top: true);
         }
     }
@@ -177,7 +207,7 @@ public partial class Shell
 
     // A single keyboard target spans each poster. Layout scales the image, not the lettering or buttons.
     private Canvas PosterCard(UniformGrid row, string id, string image, bool pc,
-                              string name, string accent, Action open)
+                              string name, string[] tags, string accent, Action open)
     {
         var card = new Canvas { Height = row.Height, Margin = new Thickness(9, 0, 9, 0) };
         row.Children.Add(card);
@@ -193,13 +223,16 @@ public partial class Shell
         art.RenderTransformOrigin = fx.RenderTransformOrigin = new Point(.5, .5);
         var shade = Wash(crop, 0, 0, 0, card.Height, pc
             ? Gradient(true, "#A8051018", "#72051018", "#08051018", "#00051018")
-            : Gradient(false, "#00051018", "#00051018", "#0B051018", "#39051018", "#C7051018", "#F9051018"));
+            : Gradient(false, "#00051018", "#00051018", "#0B051018",
+                       filter == Filter.Web ? "#47051018" : "#79051018", "#D8051018", "#F9051018"));
         Border lower = pc ? Wash(crop, 0, 0, 0, card.Height,
             Gradient(false, "#00051018", "#00051018", "#04051018", "#8B051018", "#E7051018")) : null;
         var frame = RectAt(card, 0, 0, 0, card.Height, "Transparent", 14, "#4AB4D3E8");
+        GameTags(card, pc ? 25 : 22, card.Height - (pc || filter == Filter.Web ? 89 : 49), tags, accent);
         var hit = Btn(card, "", 0, 0, 0, card.Height, open, "", "Transparent");
         Panel.SetZIndex(hit, 1);
         AutomationProperties.SetName(hit, name);
+        AutomationProperties.SetHelpText(hit, string.Join("、", tags));
         void Hover(bool over)
         {
             frame.BorderBrush = B(over ? accent : "#4AB4D3E8");

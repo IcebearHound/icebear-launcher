@@ -30,6 +30,7 @@ def desktop():
         { "maximize", "M4,4 H20 V20 H4 Z" },
         { "restore", "M4,8 H16 V20 H4 Z M8,8 V4 H20 V16 H16" },
         { "pad", GameShape },
+        { "person", "M5,21 V19 A7,5 0 0 1 19,19 V21 M16,7 A4,4 0 1 1 8,7 A4,4 0 1 1 16,7" },
         { "external", "M6,18 L19,5 M7,5 H19 V17" },
         { "library", "M3,3'''),
         ('Disk.Resource(id + ".png")', None, 'Disk.Resource(id.EndsWith(".jpg") ? id : id + ".png")'),
@@ -61,6 +62,9 @@ def desktop():
         ('47.0, Home, "library"', None, '47.0, OpenLibrary, "library"'),
         ('"返回游戏库", 982.0', None, '"返回首页", 982.0'),
         ('"返回游戏库 (Esc)"', None, '"返回首页 (Esc)"'),
+        ('StackPanel row = Row(canvas3, 0.0, 0.0, 28.0);', '\t\tif (!flag2 && available.notes.Contains("开发预览版"))',
+         'StackPanel row = GameTags(canvas3, 0, 0, PcTags[selectedId], Accent);\n'),
+        ('查看监控、收集物资，和同伴一起熬过五天。', None, '查看监控、收集物资，独自或与同伴熬过五天。'),
         ('\t\t\tlibrary.last = (selectedId = id);', '\t\t\tDetail(animate: true);',
          '\t\t\tRememberGame(id);\n'),
         ('\t\tSelect(id);\n\t\tHome();', None, '''        if (selectedId != id) RememberGame(id);

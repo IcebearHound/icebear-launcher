@@ -39,7 +39,7 @@ Windows、Python 3.11+、已登录的 GitHub CLI、Windows PowerShell 5.1。也�
 
 仓库保留桌面界面、更新模块、接入脚本和测试。1.3.2 的发行标签只有索引，没有原始 WPF 工程。开发机上的 `local/IcebearLauncher.csproj` 来自官方 1.3.2 安装程序的本地恢复，引用 `client/` 下的源码。小游戏海报来自[个人主页资源目录](https://github.com/IcebearHound/icebearhound.github.io/tree/448cb33de5598c411380c43770dd5e616672890f/assets/games)，以 JPEG 嵌入客户端，显示封面无需联网。
 
-已有同版 local 工程时直接打开。若从 1.3.3 升级开发环境，请在干净的工作副本按下面的步骤恢复新版桌面接入点，再迁入自己的本地改动。不要覆盖未备份的 local。恢复过程不执行安装程序。
+若本地工程与当前 `tools/prepare_client.py` 一致，直接打开即可。若从 1.3.4 发行标签或更早版本切换到包含游戏标签的 main 分支，请在干净的工作副本按下面的步骤恢复新版首页和图标接入点，再迁入自己的本地改动。不要覆盖未备份的 local。恢复过程不执行安装程序。
 
 在空工作副本恢复：
 

@@ -83,6 +83,44 @@ public partial class Shell
             button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Expect(modal == null, label + " failed");
         }
+        void CheckTags(Panel host, string expected)
+        {
+            IEnumerable<FrameworkElement> Descendants(DependencyObject item)
+            {
+                foreach (var child in LogicalTreeHelper.GetChildren(item).OfType<FrameworkElement>())
+                {
+                    yield return child;
+                    foreach (var part in Descendants(child)) yield return part;
+                }
+            }
+            var row = Descendants(host).OfType<StackPanel>()
+                .Single(p => AutomationProperties.GetAutomationId(p) == "GameTags");
+            var tags = Descendants(row).OfType<TextBlock>().Select(t => t.Text)
+                .Where(t => t != "开发预览版");
+            Expect(string.Join("、", tags) == expected, "Wrong tags: " + expected);
+            var parent = (Canvas)row.Parent;
+            Expect(Canvas.GetLeft(row) + row.ActualWidth <= parent.ActualWidth, "Tags clipped: " + expected);
+            if (host != content)
+            {
+                var button = host.Children.OfType<Button>().Single();
+                Expect(AutomationProperties.GetHelpText(button) == expected, "Missing tag description");
+            }
+        }
+        const string ferryTags = "多人、单人、剧情探索、心理惊悚";
+        const string floorTags = "多人、单人、生存探索、团队协作";
+        void CheckPosters()
+        {
+            var expected = new Dictionary<string,string>
+            {
+                ["跨年失败"] = ferryTags, ["本层须知"] = floorTags,
+                ["灯火小馆"] = "模拟经营、烹饪", ["六级词牌"] = "词义分类、卡牌接龙", ["雾线之上"] = "平台跳跃、云海攀塔"
+            };
+            foreach (Canvas card in rows.SelectMany(r => r.Children.Cast<Canvas>()))
+            {
+                string title = AutomationProperties.GetName(card.Children.OfType<Button>().Single()).Split(' ')[0];
+                CheckTags(card, expected[title]);
+            }
+        }
         void MotionCheck(List<CoverEffect> effects, int expected)
         {
             Expect(effects.Count == expected, "incorrect cover count");
@@ -123,10 +161,13 @@ public partial class Shell
         WatchSources(sources);
         Detail();
         Save("home");
+        CheckTags(content, ferryTags);
         MotionCheck(railEffects, 2);
         Click(bar, "游戏库");
         Save("library-small", 960, 630);
+        CheckPosters();
         Save("library", 1600, 900);
+        CheckPosters();
         foreach (var row in rows)
         {
             foreach (Canvas card in row.Children)
@@ -143,6 +184,7 @@ public partial class Shell
         openBrowser = opened.Add;
         Click(pages, "小游戏");
         Save("web");
+        CheckPosters();
         Expect(libraryEffects.Count == 3, "web filter");
         foreach (var game in WebGames) Click(pages, game.title + " · 在浏览器中试玩");
         Expect(opened.SequenceEqual(new[] { "https://icebearhound.github.io/RestaurantSim/",
@@ -150,9 +192,11 @@ public partial class Shell
             && Games.Count == 2 && selectedId == "ferry", "web destinations or install model");
         Click(pages, "PC 游戏");
         Save("pc");
+        CheckPosters();
         Expect(libraryEffects.Count == 2, "PC filter");
         Click(pages, "本层须知 · 查看详情");
         Save("floor");
+        CheckTags(content, floorTags);
         Expect(section == Section.Library && selectedId == "floor" && libraryEffects.Count == 0, "detail navigation");
         Gallery(true);
         Save("gallery");
@@ -191,6 +235,6 @@ public partial class Shell
         Expect(WindowState == WindowState.Maximized, "maximize");
         ToggleWindow();
         Expect(WindowState == WindowState.Normal, "restore");
-        Console.WriteLine("WPF: 5 tabs, both filters, 5 animated covers + 2 sidebar effects, 3 browser targets and 2 game details passed.");
+        Console.WriteLine("WPF: 5 tabs, both filters, game tags, 5 animated covers + 2 sidebar effects, 3 browser targets and 2 game details passed.");
     }
 }
