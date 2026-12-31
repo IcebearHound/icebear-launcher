@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory)][string]$Csc,
-    [ValidateSet('local','cloud','package')][string]$Mode = 'local'
+    [ValidateSet('local','cloud','installer','package','layout')][string]$Mode = 'local'
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path "$PSScriptRoot/..").Path
@@ -14,11 +14,16 @@ $tmp = New-Item -Type Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ("ic
 Push-Location $root
 try {
     $exe = Join-Path $tmp.FullName 'Check.exe'
-    $resources = @('/resource:client/publisher.xml,publisher.xml', '/resource:GamePublish.txt,GamePublish.txt',
-                   '/resource:local/ferry.json,ferry.json',
-                   '/resource:local/floor.json,floor.json')
-    & $compiler /nologo /noconfig /target:exe /main:Ice.InfoChecks /platform:x64 /langversion:12 /out:$exe @refs @resources `
-        'local/Ice/*.cs' 'client/*.cs' 'local/Properties/AssemblyInfo.cs' 'tests/InfoChecks.cs'
+    [xml]$project = Get-Content 'local/IcebearLauncher.csproj' -Raw -Encoding UTF8
+    $resources = $project.SelectNodes('//EmbeddedResource') | ForEach-Object {
+        if ($Mode -eq 'layout' -or $_.LogicalName -notmatch '\.(png|jpg)$') {
+            $path = (Resolve-Path -LiteralPath ("local/" + $_.Include)).Path
+            "/resource:$path,$($_.LogicalName)"
+        }
+    }
+    $check = if ($Mode -eq 'layout') { 'LayoutChecks' } else { 'InfoChecks' }
+    & $compiler /nologo /noconfig /target:exe /main:Ice.$check /platform:x64 /langversion:12 /out:$exe @refs @resources `
+        'local/Ice/*.cs' 'client/*.cs' 'local/Properties/AssemblyInfo.cs' "tests/$check.cs"
     if ($LASTEXITCODE) { throw 'Compilation failed' }
     & $exe 'out/UpdateInfo.json' $tmp.FullName $Mode
     if ($LASTEXITCODE) { throw "Check failed: $Mode" }

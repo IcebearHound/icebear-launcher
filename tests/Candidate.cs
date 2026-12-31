@@ -25,9 +25,13 @@ internal static class Candidate
     {
         var view = (FrameworkElement)window.Content;
         var size = new Size(window.Width, window.Height);
-        view.Measure(size);
-        view.Arrange(new Rect(size));
-        view.UpdateLayout();
+        // Complete the desktop and poster SizeChanged passes even without a live window.
+        for (int i = 0; i < 3; i++)
+        {
+            view.Measure(size);
+            view.Arrange(new Rect(size));
+            view.UpdateLayout();
+        }
         var bitmap = new RenderTargetBitmap((int)size.Width, (int)size.Height, 96, 96, PixelFormats.Pbgra32);
         bitmap.Render(view);
         var encoder = new PngBitmapEncoder();
@@ -103,6 +107,11 @@ internal static class Candidate
                 string error = (string)shell.GetField("lastError", All).GetValue(window);
                 Require(string.IsNullOrEmpty(error), "Refresh failed: " + error);
                 if (args[2] == "floor") Invoke(shell, "Select", window, "floor");
+                if (args[2] == "library" && shell.GetMethod("OpenLibrary", All) != null)
+                {
+                    Render(window, Path.Combine(Path.GetDirectoryName(args[4]), "preview-home.png"));
+                    Invoke(shell, "OpenLibrary", window);
+                }
             }
             Render(window, args[4]);
             Console.WriteLine(window.Title + " " + build.GetName().Version.ToString(3) + " " + args[2]);

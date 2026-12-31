@@ -1,10 +1,18 @@
 # Exercise the compiled installer, not a second compilation of the launcher.
 param([Parameter(Mandatory)][string]$Previous,
     [string]$Csc = "$PSScriptRoot/../tools-local/roslyn-4.12.0/csc.exe",
-    [string]$Candidate = "$PSScriptRoot/../out/launcher-1.3.3",
+    [string]$Candidate,
     [ValidateSet('all','upgrade','setup','library','floor')][string]$Mode = 'all')
 $ErrorActionPreference = 'Stop'
 $old = (Resolve-Path -LiteralPath $Previous).Path
+if (!$Candidate -and (Test-Path -LiteralPath "$PSScriptRoot/../local/IcebearLauncher.csproj")) {
+    [xml]$project = Get-Content -LiteralPath "$PSScriptRoot/../local/IcebearLauncher.csproj" -Raw -Encoding utf8
+    if ($project.Project.PropertyGroup[0].AssemblyName -notmatch '^IcebearSetup-(\d+\.\d+\.\d+)-x64$') {
+        throw 'Check the project version or specify -Candidate.'
+    }
+    $Candidate = "$PSScriptRoot/../out/launcher-$($Matches[1])"
+}
+if (!$Candidate) { $Candidate = "$PSScriptRoot/../out/launcher-1.3.3" }
 $folder = (Resolve-Path -LiteralPath $Candidate).Path
 $compiler = (Resolve-Path -LiteralPath $Csc).Path
 $update = Get-Content -LiteralPath "$folder/icebear-update.json" -Raw -Encoding utf8 | ConvertFrom-Json

@@ -89,6 +89,17 @@ internal static class InfoChecks
             switch (args[2])
             {
                 case "cloud": ReadShare(input); break;
+                case "installer":
+                    ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+                    var release = UpdateInfo.Verify(input).launcher;
+                    var asset = Catalog.Launcher(release);
+                    var transfer = new Transfer();
+                    var setup = SduLink.Lookup("launcher", Catalog.Number(release), transfer, asset);
+                    Require(setup != null && setup.share == SduLink.GamePublish && setup.Matches(asset),
+                            "installer not found under GamePublish/Launcher");
+                    Require(setup.Fetch(transfer, Path.Combine(Disk.Home, "setup.download")), "installer mismatch");
+                    Console.WriteLine("Verified GamePublish/Launcher/" + asset.name);
+                    break;
                 case "package":
                     ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
                     var game = UpdateInfo.Verify(input).Game("ferry");

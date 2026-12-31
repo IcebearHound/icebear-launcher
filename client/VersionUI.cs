@@ -19,21 +19,21 @@ public partial class Shell
         void Redraw() => Dispatcher.BeginInvoke(new Action(() => paintSources?.Invoke()));
         sdu.Changed += Redraw;
         github.Changed += Redraw;
+        paintSources?.Invoke();
     }
 
     private void SourceLights(Canvas parent)
     {
-        Action Lamp(string name, double top, SourceLight light)
+        Action Lamp(string name, double left, Func<SourceLight> source)
         {
-            var row = Row(parent, 20, top, 24);
+            var row = Row(parent, left, 0, parent.Height);
             row.Background = Brushes.Transparent;
             var dot = Along(row, new Border { Width = 7, Height = 7, CornerRadius = new CornerRadius(4) });
-            var label = RunText(row, name, 9, 12, "#D0DCE8");
-            label.Width = 65;
-            var status = RunText(row, "", 0, 12, "#A1B4C8");
+            RunText(row, name, 10, 13, "#D0DCE8");
+            var status = RunText(row, "", 12, 13, "#A1B4C8");
             return () =>
             {
-                var (state, details) = light.Read();
+                var (state, details) = source().Read();
                 var (text, color) = state switch
                 {
                     SourceLight.State.Checking => ("检查中", "#87C8FF"),
@@ -51,7 +51,8 @@ public partial class Shell
                 AutomationProperties.SetName(row, hint);
             };
         }
-        paintSources = Lamp("山大云盘", 660, sdu) + Lamp("GitHub", 684, github);
+        RectAt(parent, 182, 15, 1, 14, "#3C5262");
+        paintSources = Lamp("山大云盘", 28, () => sdu) + Lamp("GitHub", 208, () => github);
         paintSources();
     }
 
@@ -72,7 +73,7 @@ public partial class Shell
         {
             game.CheckingVersion = false;
         }
-        if (section == Section.Downloads || (game == Selected && before != game.Available))
+        if (section == Section.Downloads || (section == Section.Library && game == Selected && before != game.Available))
             Detail();
         else
             LibraryView();
